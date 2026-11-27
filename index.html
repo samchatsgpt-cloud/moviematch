@@ -203,5 +203,17 @@ begin=async function(random){if(waiting24||loading12)return;waiting24=true;loadi
 const start34=begin;
 begin=async function(random){if(waiting24||loading12)return;waiting24=true;const controls=[...app.querySelectorAll('button,input,select,textarea')],old=controls.map(e=>e.disabled);controls.forEach(e=>e.disabled=true);try{const p=pop25(),eligible=filter30(random),lane=!random&&genres.size?[...genres][0]:'';if(p!=='all'){const status=document.getElementById('catalogStatus');if(status)status.textContent='Finding popular movies…';const offsets=p==='hidden'?[300,400]:[0,100,300];const pages=await Promise.allSettled(offsets.map(async offset=>{const j=await getJSON(cine+'/catalog/movie/top/'+(lane?'genre='+encodeURIComponent(lane==='Sci-Fi'?'Science Fiction':lane)+'&':'')+'skip='+offset+'.json');return (j.metas||[]).map((m,i)=>({m,r:offset+i}))}));const candidates=[];for(const page of pages)if(page.status==='fulfilled')for(const {m,r} of page.value){if(!/^tt\d+$/.test(m.id||''))continue;rank25[m.id]=Math.min(rank25[m.id]??Infinity,r);const y=parseInt(m.releaseInfo||m.year);if(!random&&y&&(y< (+val('from')||0)||y>(+val('to')||9999)))continue;if(!complete25(known.get(m.id)))candidates.push(m.id)}write20('mm-rank25',rank25);await Promise.allSettled([...new Set(candidates)].slice(0,24).map(fetchMovie));}}catch(e){}finally{waiting24=false;controls.forEach((e,i)=>e.disabled=old[i])}await start34(random)};
 getJSON=async function(url){const c=new AbortController(),t=setTimeout(()=>c.abort(),3500);try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw Error('Movie source unavailable');return await r.json()}finally{clearTimeout(t)}};
+// V35: reset movie filters without changing group configuration.
+function resetFilters35(){
+ if(waiting24||loading12)return;
+ const group={count:val('localCount'),rule:val('localRule'),names:[...app.querySelectorAll('#nameFields input')].map(e=>e.value)};
+ write20(settingsKey21,null);write20('mm-pop25','balanced');setup(true);
+ document.getElementById('localCount').value=group.count;nameFields();
+ document.getElementById('localRule').value=group.rule;
+ app.querySelectorAll('#nameFields input').forEach((e,i)=>e.value=group.names[i]||'');
+ document.getElementById('count').value='15';
+ write20(settingsKey21,{...settings21(),random:false});
+}
+const setup35=setup;setup=function(reset=false){if(waiting24||loading12)return;setup35(reset);const old=[...app.querySelectorAll('button')].find(b=>b.textContent.trim()==='Reset filters');if(old)old.remove();const start=app.querySelector('button[onclick^="begin("]');if(start){const b=document.createElement('button');b.type='button';b.className='full';b.textContent='Reset all filters to default';b.onclick=resetFilters35;start.before(b)}};
 home();
 </script></html>
